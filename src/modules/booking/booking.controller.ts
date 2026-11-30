@@ -1,5 +1,6 @@
 
 import type { Request, Response } from "express";
+import validateId from "../../utils/validateId.js";
 
 import {
   createBookingService,
@@ -9,7 +10,7 @@ import {
 
 import type { CreateBookingInput } from "./booking.validation.js";
 
-// Create Booking Controller
+// Create Booking
 export const createBookingController = async (
   req: Request,
   res: Response
@@ -29,7 +30,7 @@ export const createBookingController = async (
   });
 };
 
-// Get My Bookings Controller
+// Get My Bookings
 export const getMyBookingsController = async (
   req: Request,
   res: Response
@@ -45,12 +46,12 @@ export const getMyBookingsController = async (
   });
 };
 
-// Cancel Booking Controller
+// Cancel Booking
 export const cancelBookingController = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const bookingId = Number(req.params.id);
+  const bookingId = validateId(req.params.id);
   const attendeeId = req.user!.id;
 
   const booking = await cancelBookingService(

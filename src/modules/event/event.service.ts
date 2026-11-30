@@ -8,6 +8,7 @@ import {
   findEventByIdBasic,
   updateEvent,
   deleteEvent,
+  hasConfirmedBookings,
 } from "./event.repository.js";
 
 import type {
@@ -96,7 +97,6 @@ export const deleteEventService = async (
     throw new AppError("Event not found", 404);
   }
 
-  // Check ownership
   if (event.organizer_id !== organizerId) {
     throw new AppError(
       "You are not allowed to delete this event",
@@ -104,11 +104,9 @@ export const deleteEventService = async (
     );
   }
 
-  // Check confirmed bookings
-  const confirmedTickets =
-    event.total_seats - event.available_seats;
+  const hasBookings = await hasConfirmedBookings(id);
 
-  if (confirmedTickets > 0) {
+  if (hasBookings) {
     throw new AppError(
       "Cannot delete an event with confirmed bookings",
       400
@@ -118,8 +116,6 @@ export const deleteEventService = async (
   await deleteEvent(id);
 
   return {
-    success: true,
     message: "Event deleted successfully",
-    data: null,
   };
 };

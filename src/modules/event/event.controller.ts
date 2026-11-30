@@ -1,5 +1,6 @@
 
 import type { Request, Response } from "express";
+import validateId from "../../utils/validateId.js";
 
 import {
   createEventService,
@@ -58,7 +59,7 @@ export const getSingleEventController = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = validateId(req.params.id);
 
   const event = await getSingleEventService(id);
 
@@ -74,7 +75,7 @@ export const updateEventController = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = validateId(req.params.id);
   const organizerId = req.user!.id;
   const input = req.body as UpdateEventInput;
 
@@ -96,7 +97,7 @@ export const deleteEventController = async (
   req: Request,
   res: Response
 ): Promise<void> => {
-  const id = Number(req.params.id);
+  const id = validateId(req.params.id);
   const organizerId = req.user!.id;
 
   const result = await deleteEventService(
