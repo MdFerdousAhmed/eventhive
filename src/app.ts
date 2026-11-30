@@ -4,8 +4,8 @@ import cors from "cors";
 
 import authRouter from "./modules/auth/auth.route.js";
 import eventRouter from "./modules/event/event.route.js";
-import bookingRouter from "./modules/booking/booking.route.js";
 import errorHandler from "./middleware/errorHandler.js";
+import bookingRouter from "./modules/booking/booking.route.js";
 
 const app = express();
 

@@ -8,7 +8,6 @@ import {
   findEventByIdBasic,
   updateEvent,
   deleteEvent,
-  hasConfirmedBookings,
 } from "./event.repository.js";
 
 import type {
@@ -56,7 +55,6 @@ export const updateEventService = async (
     throw new AppError("Event not found", 404);
   }
 
-  // Check event ownership
   if (event.organizer_id !== organizerId) {
     throw new AppError(
       "You are not allowed to update this event",
@@ -64,7 +62,6 @@ export const updateEventService = async (
     );
   }
 
-  // Check confirmed bookings before reducing seats
   if (input.total_seats !== undefined) {
     const confirmedTickets =
       event.total_seats - event.available_seats;
@@ -77,13 +74,27 @@ export const updateEventService = async (
     }
   }
 
-  const updatedEvent = await updateEvent(id, input);
+  try {
+    const updatedEvent = await updateEvent(id, input);
 
-  if (!updatedEvent) {
-    throw new AppError("Event not found", 404);
+    if (!updatedEvent) {
+      throw new AppError("Event not found", 404);
+    }
+
+    return updatedEvent;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "INSUFFICIENT_SEATS"
+    ) {
+      throw new AppError(
+        "Total seats cannot be less than confirmed booked tickets",
+        400
+      );
+    }
+
+    throw error;
   }
-
-  return updatedEvent;
 };
 
 // Delete event
@@ -104,18 +115,27 @@ export const deleteEventService = async (
     );
   }
 
-  const hasBookings = await hasConfirmedBookings(id);
+  try {
+    const isDeleted = await deleteEvent(id);
 
-  if (hasBookings) {
-    throw new AppError(
-      "Cannot delete an event with confirmed bookings",
-      400
-    );
+    if (!isDeleted) {
+      throw new AppError("Event not found", 404);
+    }
+
+    return {
+      message: "Event deleted successfully",
+    };
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "CONFIRMED_BOOKINGS"
+    ) {
+      throw new AppError(
+        "Cannot delete an event with confirmed bookings",
+        400
+      );
+    }
+
+    throw error;
   }
-
-  await deleteEvent(id);
-
-  return {
-    message: "Event deleted successfully",
-  };
 };

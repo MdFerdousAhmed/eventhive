@@ -1,25 +1,18 @@
 
--- =========================================
--- EventHive Database Schema
--- =========================================
-
--- 1. USERS TABLE
-
-CREATE TABLE users (
+-- 1. Users table
+CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'attendee'
         CHECK (role IN ('attendee', 'organizer')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-
--- 2. EVENTS TABLE
-
-CREATE TABLE events (
+-- 2. Events table
+CREATE TABLE IF NOT EXISTS events (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     description TEXT NOT NULL,
@@ -30,9 +23,8 @@ CREATE TABLE events (
     available_seats INTEGER NOT NULL,
     price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
     organizer_id INTEGER NOT NULL REFERENCES users(id),
-
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
 
     CONSTRAINT valid_available_seats
         CHECK (
@@ -41,57 +33,39 @@ CREATE TABLE events (
         )
 );
 
-
--- 3. BOOKINGS TABLE
-
-CREATE TABLE bookings (
+-- 3. Bookings table
+CREATE TABLE IF NOT EXISTS bookings (
     id SERIAL PRIMARY KEY,
-
-    event_id INTEGER NOT NULL
-        REFERENCES events(id) ON DELETE CASCADE,
-
-    attendee_id INTEGER NOT NULL
-        REFERENCES users(id),
-
-    tickets_booked INTEGER NOT NULL
-        CHECK (tickets_booked > 0),
-
-    total_price NUMERIC(10, 2) NOT NULL
-        CHECK (total_price >= 0),
-
+    event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    attendee_id INTEGER NOT NULL REFERENCES users(id),
+    tickets_booked INTEGER NOT NULL CHECK (tickets_booked > 0),
+    total_price NUMERIC(10, 2) NOT NULL CHECK (total_price >= 0),
     status VARCHAR(20) NOT NULL DEFAULT 'confirmed'
         CHECK (status IN ('confirmed', 'cancelled')),
-
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-
--- =========================================
--- INDEXES
--- =========================================
-
-CREATE INDEX idx_events_organizer_id
+-- 4. Indexes
+CREATE INDEX IF NOT EXISTS idx_events_organizer_id
 ON events(organizer_id);
 
-CREATE INDEX idx_events_created_at
+CREATE INDEX IF NOT EXISTS idx_events_created_at
 ON events(created_at DESC);
 
-CREATE INDEX idx_bookings_attendee_id
+CREATE INDEX IF NOT EXISTS idx_bookings_attendee_id
 ON bookings(attendee_id);
 
-CREATE INDEX idx_bookings_event_id
+CREATE INDEX IF NOT EXISTS idx_bookings_event_id
 ON bookings(event_id);
 
-CREATE INDEX idx_bookings_status
+CREATE INDEX IF NOT EXISTS idx_bookings_status
 ON bookings(status);
 
 
--- =========================================
--- AUTOMATIC UPDATED_AT TRIGGER
--- =========================================
+-- 5. Automatically update updated_at timestamp
 
-CREATE OR REPLACE FUNCTION update_updated_at()
+CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
     NEW.updated_at = NOW();
@@ -100,19 +74,28 @@ END;
 $$ LANGUAGE plpgsql;
 
 
-CREATE TRIGGER users_updated_at_trigger
+-- Users trigger
+DROP TRIGGER IF EXISTS update_users_updated_at ON users;
+
+CREATE TRIGGER update_users_updated_at
 BEFORE UPDATE ON users
 FOR EACH ROW
-EXECUTE FUNCTION update_updated_at();
+EXECUTE FUNCTION update_updated_at_column();
 
 
-CREATE TRIGGER events_updated_at_trigger
+-- Events trigger
+DROP TRIGGER IF EXISTS update_events_updated_at ON events;
+
+CREATE TRIGGER update_events_updated_at
 BEFORE UPDATE ON events
 FOR EACH ROW
-EXECUTE FUNCTION update_updated_at();
+EXECUTE FUNCTION update_updated_at_column();
 
 
-CREATE TRIGGER bookings_updated_at_trigger
+-- Bookings trigger
+DROP TRIGGER IF EXISTS update_bookings_updated_at ON bookings;
+
+CREATE TRIGGER update_bookings_updated_at
 BEFORE UPDATE ON bookings
 FOR EACH ROW
-EXECUTE FUNCTION update_updated_at();
+EXECUTE FUNCTION update_updated_at_column();
